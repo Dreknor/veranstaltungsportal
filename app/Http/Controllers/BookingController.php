@@ -570,6 +570,10 @@ class BookingController extends Controller
             return back()->with('error', 'Feedback ist nach der Veranstaltung möglich.');
         }
 
+        if (! $booking->event->reviews_enabled) {
+            return back()->with('info', 'Für diese Veranstaltung werden keine Bewertungen erbeten.');
+        }
+
         $alreadyReviewed = $booking->review
             || ($booking->user_id && $booking->event->reviews()->where('user_id', $booking->user_id)->exists());
         if ($alreadyReviewed) {
@@ -580,7 +584,7 @@ class BookingController extends Controller
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'nullable|string|max:1000',
         ], [
-            'rating.required' => 'Bitte wählen Sie eine Bewertung von 1 bis 5 Sternen.',
+            'rating.required' => 'Bitte bewerten Sie die Veranstaltung mit 1 bis 5 Sternen.',
         ]);
 
         $review = \App\Models\EventReview::create([
@@ -595,7 +599,7 @@ class BookingController extends Controller
         app(BookingWorkflowService::class)->notifyOrganizers($booking, new \App\Notifications\NewReviewNotification($review));
 
         return redirect()->to(route('bookings.show', $bookingNumber).'#feedback')
-            ->with('success', 'Vielen Dank für Ihr Feedback! Es wird nach kurzer Prüfung veröffentlicht.');
+            ->with('success', 'Vielen Dank für Ihre Bewertung! Sie wird nach kurzer Prüfung veröffentlicht.');
     }
 
     /**

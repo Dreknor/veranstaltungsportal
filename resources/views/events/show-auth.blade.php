@@ -207,12 +207,9 @@
                     @endif
 
                     @auth
-                        <x-ui.button variant="secondary" full :onclick="'toggleFavorite(' . ($event->id) . ')'"
-                            :id="'favorite-btn-' . ($event->id)"
-                            :aria-pressed="(auth()->user()->hasFavorited($event) ? 'true' : 'false')">
+                        <x-ui.button variant="secondary" full :onclick="'toggleFavorite(' . $event->id . ')'" :id="'favorite-btn-' . $event->id" :aria-pressed="auth()->user()->hasFavorited($event) ? 'true' : 'false'">
                             <x-slot:icon>
-                                <x-icon.heart
-                                    :fill="(auth()->user()->hasFavorited($event) ? 'currentColor' : 'none')" />
+                                <x-icon.heart :fill="auth()->user()->hasFavorited($event) ? 'currentColor' : 'none'" />
                             </x-slot:icon>
                             <span id="favorite-text-{{ $event->id }}">
                                 {{ auth()->user()->hasFavorited($event) ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen' }}
@@ -241,9 +238,9 @@
                 @endif
 
                 @if ($dates->isNotEmpty())
-                    <x-ui.section title="Termine" id="termine"
-                        :description="'Diese Veranstaltung besteht aus ' . ($dates->count()) . ' Terminen. Die Buchung gilt für alle Termine.'"
-                        class="scroll-mt-6">
+                    <x-ui.section title="Termine" id="termine" :description="'Diese Veranstaltung besteht aus ' .
+                        $dates->count() .
+                        ' Terminen. Die Buchung gilt für alle Termine.'" class="scroll-mt-6">
                         <x-ui.row-list>
                             @foreach ($dates as $date)
                                 <x-ui.row :hover="false">
@@ -345,9 +342,11 @@
                         @endif
 
                         @if ($event->venue_latitude && $event->venue_longitude)
-                            <x-ui.button variant="secondary" class="mt-6"
-                                :href="'https://www.google.com/maps?q=' . ($event->venue_latitude) . ',' . ($event->venue_longitude)"
-                                target="_blank" rel="noopener noreferrer">
+                            <x-ui.button variant="secondary" class="mt-6" :href="'https://www.google.com/maps?q=' .
+                                $event->venue_latitude .
+                                ',' .
+                                $event->venue_longitude" target="_blank"
+                                rel="noopener noreferrer">
                                 <x-slot:icon>
                                     <x-icon.location />
                                 </x-slot:icon>
@@ -396,121 +395,109 @@
                     </x-ui.section>
                 @endif
 
-                <x-ui.section title="Bewertungen" id="bewertungen">
-                    @if ($approvedReviews->count() > 0)
-                        @php $average = $event->averageRating(); @endphp
-                        <div class="mb-6 flex items-center gap-4">
-                            <span class="text-h2 tabular-nums">{{ number_format($average, 1, ',', '.') }}</span>
-                            <div class="flex flex-col gap-1">
-                                <span class="flex text-ink" role="img"
-                                    aria-label="{{ number_format($average, 1, ',', '.') }} von 5 Sternen">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        @if ($i <= $average)
-                                            <x-icon.star-filled class="h-5 w-5" />
-                                        @else
-                                            <x-icon.star class="h-5 w-5 text-line-strong" />
-                                        @endif
-                                    @endfor
-                                </span>
-                                <span
-                                    class="text-small text-muted">{{ trans_choice(':count Bewertung|:count Bewertungen', $approvedReviews->count()) }}</span>
+                @if ($event->reviews_enabled || $approvedReviews->count() > 0)
+                    <x-ui.section title="Bewertungen" id="bewertungen">
+                        @if ($approvedReviews->count() > 0)
+                            @php $average = $event->averageRating(); @endphp
+                            <div class="mb-6 flex items-center gap-4">
+                                <span class="text-h2 tabular-nums">{{ number_format($average, 1, ',', '.') }}</span>
+                                <div class="flex flex-col gap-1">
+                                    <span class="flex text-ink" role="img"
+                                        aria-label="{{ number_format($average, 1, ',', '.') }} von 5 Sternen">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            @if ($i <= $average)
+                                                <x-icon.star-filled class="h-5 w-5" />
+                                            @else
+                                                <x-icon.star class="h-5 w-5 text-line-strong" />
+                                            @endif
+                                        @endfor
+                                    </span>
+                                    <span
+                                        class="text-small text-muted">{{ trans_choice(':count Bewertung|:count Bewertungen', $approvedReviews->count()) }}</span>
+                                </div>
                             </div>
-                        </div>
 
-                        <ul class="m-0 flex list-none flex-col divide-y divide-line border-t border-line p-0">
-                            @foreach ($approvedReviews->take(5) as $review)
-                                <li class="flex flex-col gap-2 py-4">
-                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span class="text-ui font-medium">{{ $review->reviewerName() }}</span>
-                                        <span class="flex text-ink" role="img"
-                                            aria-label="{{ $review->rating }} von 5 Sternen">
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                @if ($i <= $review->rating)
-                                                    <x-icon.star-filled class="h-4 w-4" />
-                                                @else
-                                                    <x-icon.star class="h-4 w-4 text-line-strong" />
-                                                @endif
-                                            @endfor
-                                        </span>
-                                        <span
-                                            class="text-small text-muted">{{ $review->created_at->diffForHumans() }}</span>
-                                    </div>
-                                    @if ($review->comment)
-                                        <p class="m-0 max-w-prose text-base text-ink-soft">{{ $review->comment }}</p>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="m-0 text-base text-muted">Noch keine Bewertungen vorhanden.</p>
-                    @endif
-
-                    <!-- Review Form for Authenticated Users -->
-                    @auth
-                        @php
-                            $userReview = $event
-                                ->reviews()
-                                ->where('user_id', auth()->id())
-                                ->first();
-                            $hasAttended = $event->canBeReviewedBy(auth()->user());
-                        @endphp
-
-                        @if ($hasAttended && !$userReview)
-                            <div class="mt-8 max-w-form">
-                                <h3 class="m-0 mb-4 text-h3">Ihre Bewertung</h3>
-                                <form action="{{ route('events.reviews.store', $event) }}" method="POST"
-                                    class="flex flex-col gap-y-5">
-                                    @csrf
-
-                                    <!-- Star Rating -->
-                                    <fieldset class="m-0 min-w-0 border-0 p-0">
-                                        <x-ui.label as="legend" required>Bewertung</x-ui.label>
-                                        <div class="flex gap-1" x-data="{ rating: 0, hoverRating: 0 }">
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                <button type="button" @click="rating = {{ $i }}"
-                                                    @mouseenter="hoverRating = {{ $i }}"
-                                                    @mouseleave="hoverRating = 0"
-                                                    aria-label="{{ $i }} von 5 Sternen"
-                                                    :aria-pressed="(rating === {{ $i }}).toString()"
-                                                    class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-control transition-colors duration-150 hover:bg-zone"
-                                                    :class="(hoverRating >= {{ $i }} || (rating >=
-                                                        {{ $i }} && hoverRating === 0)) ? 'text-ink' :
-                                                    'text-line-strong'">
-                                                    <x-icon.star-filled class="h-6 w-6" />
-                                                </button>
-                                            @endfor
-                                            <input type="hidden" name="rating" x-model="rating" required>
+                            <ul class="m-0 flex list-none flex-col divide-y divide-line border-t border-line p-0">
+                                @foreach ($approvedReviews->take(5) as $review)
+                                    <li class="flex flex-col gap-2 py-4">
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                            <span class="text-ui font-medium">{{ $review->reviewerName() }}</span>
+                                            <span class="flex text-ink" role="img"
+                                                aria-label="{{ $review->rating }} von 5 Sternen">
+                                                @for ($i = 1; $i <= 5; $i++)
+                                                    @if ($i <= $review->rating)
+                                                        <x-icon.star-filled class="h-4 w-4" />
+                                                    @else
+                                                        <x-icon.star class="h-4 w-4 text-line-strong" />
+                                                    @endif
+                                                @endfor
+                                            </span>
+                                            <span
+                                                class="text-small text-muted">{{ $review->created_at->diffForHumans() }}</span>
                                         </div>
-                                        <x-ui.field-error name="rating" />
-                                    </fieldset>
-
-                                    <!-- Comment -->
-                                    <x-ui.textarea label="Kommentar" name="comment" optional rows="4"
-                                        placeholder="Teilen Sie Ihre Erfahrungen mit anderen Teilnehmenden." />
-
-                                    <div>
-                                        <x-ui.button type="submit">Bewertung abgeben</x-ui.button>
-                                    </div>
-                                </form>
-                            </div>
-                        @elseif($userReview)
-                            <x-ui.alert tone="info" title="Ihre Bewertung wurde eingereicht." class="mt-6">
-                                @if ($userReview->is_approved)
-                                    Ihre Bewertung ist veröffentlicht.
-                                @else
-                                    Ihre Bewertung wird gerade geprüft und in Kürze veröffentlicht.
-                                @endif
-                            </x-ui.alert>
-                        @elseif(!$hasAttended && $event->hasEnded())
-                            <p class="m-0 mt-6 text-small text-muted">Nur Teilnehmende können eine Bewertung abgeben.</p>
+                                        @if ($review->comment)
+                                            <p class="m-0 max-w-prose text-base text-ink-soft">{{ $review->comment }}
+                                            </p>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="m-0 text-base text-muted">Noch keine Bewertungen vorhanden.</p>
                         @endif
-                    @else
-                        <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-                            <p class="m-0 text-base text-ink-soft">Melden Sie sich an, um eine Bewertung abzugeben.</p>
-                            <x-ui.button variant="secondary" :href="route('login')">Anmelden</x-ui.button>
-                        </div>
-                    @endauth
-                </x-ui.section>
+
+                        <!-- Review Form for Authenticated Users -->
+                        @if ($event->reviews_enabled)
+                            @auth
+                                @php
+                                    $userReview = $event
+                                        ->reviews()
+                                        ->where('user_id', auth()->id())
+                                        ->first();
+                                    $hasAttended = $event->canBeReviewedBy(auth()->user());
+                                @endphp
+
+                                @if ($hasAttended && !$userReview)
+                                    <div class="mt-8 max-w-form">
+                                        <h3 class="m-0 mb-4 text-h3">Veranstaltung bewerten</h3>
+                                        <form action="{{ route('events.reviews.store', $event) }}" method="POST"
+                                            class="flex flex-col gap-y-5">
+                                            @csrf
+
+                                            <x-ui.star-rating label="Ihre Bewertung der Veranstaltung"
+                                                hint="Bewertet wird die Veranstaltung selbst: Inhalt, Referent:innen und Ablauf." />
+
+                                            <!-- Comment -->
+                                            <x-ui.textarea label="Kommentar" name="comment" optional rows="4"
+                                                placeholder="Teilen Sie Ihre Erfahrungen mit anderen Teilnehmenden." />
+
+                                            <div>
+                                                <x-ui.button type="submit">Bewertung abgeben</x-ui.button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                @elseif($userReview)
+                                    <x-ui.alert tone="info" title="Ihre Bewertung wurde eingereicht." class="mt-6">
+                                        @if ($userReview->is_approved)
+                                            Ihre Bewertung ist veröffentlicht.
+                                        @else
+                                            Ihre Bewertung wird gerade geprüft und in Kürze veröffentlicht.
+                                        @endif
+                                    </x-ui.alert>
+                                @elseif(!$hasAttended && $event->hasEnded())
+                                    <p class="m-0 mt-6 text-small text-muted">Nur Teilnehmende können eine Bewertung
+                                        abgeben.</p>
+                                @endif
+                            @else
+                                <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+                                    <p class="m-0 text-base text-ink-soft">Melden Sie sich an, um eine Bewertung abzugeben.
+                                    </p>
+                                    <x-ui.button variant="secondary" :href="route('login')">Anmelden</x-ui.button>
+                                </div>
+                            @endauth
+                        @endif
+                    </x-ui.section>
+                @endif
 
                 <x-social-share :event="$event" :shareUrls="$shareUrls" :shareableLink="$shareableLink" />
             </div>

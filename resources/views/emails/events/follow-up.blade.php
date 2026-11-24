@@ -30,13 +30,13 @@
     @endif
 
     @if ($canGiveFeedback)
-        <h2 style="margin: 8px 0 8px 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: #1E3135;">Wie hat es
-            Ihnen gefallen?</h2>
-        <p style="margin: 0;">Ihr Feedback dauert nur eine Minute und hilft dem Veranstalter, zukünftige Angebote zu
-            verbessern.</p>
+        <h2 style="margin: 8px 0 8px 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: #1E3135;">Wie war
+            die Veranstaltung?</h2>
+        <p style="margin: 0;">Bewerten Sie bitte {{ $event->title }} mit 1 bis 5 Sternen – Inhalt, Referent:innen und
+            Ablauf. Das dauert nur eine Minute und hilft dem Veranstalter, zukünftige Angebote zu verbessern.</p>
         @include('emails.partials.button', [
             'url' => $booking->manageUrl() . '#feedback',
-            'label' => 'Feedback geben',
+            'label' => 'Veranstaltung bewerten',
         ])
     @endif
 

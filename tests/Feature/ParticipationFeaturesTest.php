@@ -228,6 +228,35 @@ test('Gäste können über ihre Buchung ein Feedback abgeben', function () {
     expect(EventReview::count())->toBe(1);
 });
 
+test('Ohne aktivierte Bewertung gibt es weder Formular noch Bitte in der Dankes-Mail', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    ['event' => $event, 'ticketType' => $ticketType] = pfSetup([
+        'start_date' => now()->subDays(2),
+        'end_date' => now()->subDays(2)->addHours(3),
+        'reviews_enabled' => false,
+    ]);
+    $booking = pfBooking($event, $ticketType, ['status' => 'confirmed', 'payment_status' => 'paid']);
+
+    $this->withSession(['booking_access_' . $booking->id => true])
+        ->get(route('bookings.show', $booking->booking_number))
+        ->assertOk()
+        ->assertDontSee('Ihre Bewertung der Veranstaltung');
+
+    $this->withSession(['booking_access_' . $booking->id => true])
+        ->post(route('bookings.feedback', $booking->booking_number), ['rating' => 4]);
+    expect(EventReview::count())->toBe(0);
+
+    $booking = $booking->fresh(['items', 'event.organization']);
+    expect((new EventFollowUpMail($booking))->render())->not->toContain('Veranstaltung bewerten');
+
+    // Standard: Bewertung erbeten, Formular sichtbar
+    $event->update(['reviews_enabled' => true]);
+    $this->withSession(['booking_access_' . $booking->id => true])
+        ->get(route('bookings.show', $booking->booking_number))
+        ->assertOk()
+        ->assertSee('Ihre Bewertung der Veranstaltung');
+});
+
 // ─── Warteliste mit Reservierung ────────────────────────────────────────────
 
 test('Frei werdende Plätze werden für die nächste Person reserviert und sind für andere gesperrt', function () {
@@ -405,8 +434,8 @@ test('Neue und geänderte E-Mails rendern mit den erwarteten Inhalten', function
     $event->forceFill(['start_date' => now()->subDays(2), 'end_date' => now()->subDays(2)->addHours(3)])->saveQuietly();
     $booking = $booking->fresh(['items', 'event.organization']);
     $item = $booking->items->last();
-    expect((new EventFollowUpMail($booking))->render())->toContain('Feedback geben');
-    expect((new EventFollowUpMail($booking, $item))->render())->not->toContain('Feedback geben');
+    expect((new EventFollowUpMail($booking))->render())->toContain('Veranstaltung bewerten');
+    expect((new EventFollowUpMail($booking, $item))->render())->not->toContain('Veranstaltung bewerten');
     expect((new AttendeeMessageMail($booking, 'Betreff', "Zeile 1\nZeile 2"))->render())->toContain('Zeile 1<br />');
     expect((new WaitlistTicketAvailable($entry->fresh()))->render())->toContain($entry->fresh()->claim_token);
 });

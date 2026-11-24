@@ -270,6 +270,15 @@
                             'value' => old('tickets_before_invoice') === '1',
                         ])
                     </div>
+                    <div class="flex flex-col gap-y-5 border-t border-line pt-6">
+                        <h3 class="m-0 text-h3 text-ink">Nach der Veranstaltung</h3>
+                        <div>
+                            <input type="hidden" name="reviews_enabled" value="0">
+                            <x-ui.checkbox name="reviews_enabled" id="reviews_enabled" :old="false"
+                                :checked="old('reviews_enabled', '1') === '1'" label="Teilnehmende um eine Bewertung bitten"
+                                hint="Teilnehmende können die Veranstaltung danach mit 1 bis 5 Sternen bewerten; die Dankes-E-Mail enthält dann eine Bitte darum. Abschalten, wenn eine Bewertung keinen Sinn ergibt – Bescheinigung und Dank werden trotzdem versendet." />
+                        </div>
+                    </div>
                 </div>
             </section>
 

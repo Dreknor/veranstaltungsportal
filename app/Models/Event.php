@@ -26,6 +26,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property bool $show_qr_code_on_ticket
  * @property bool $requires_ticket
  * @property bool $cancellation_allowed
+ * @property bool $reviews_enabled
  * @property int|null $cancellation_days_before
  * @property bool $free_ticket_auto_confirm
  * @property bool $tickets_before_invoice
@@ -84,6 +85,7 @@ class Event extends Model implements HasMedia
         'show_qr_code_on_ticket',
         'requires_ticket',
         'cancellation_allowed',
+        'reviews_enabled',
         'cancellation_days_before',
         'organization_field_mode',
         'free_ticket_auto_confirm',
@@ -110,6 +112,7 @@ class Event extends Model implements HasMedia
             'show_qr_code_on_ticket' => 'boolean',
             'requires_ticket' => 'boolean',
             'cancellation_allowed' => 'boolean',
+            'reviews_enabled' => 'boolean',
             'cancellation_days_before' => 'integer',
             'free_ticket_auto_confirm' => 'boolean',
             'tickets_before_invoice' => 'boolean',
@@ -168,7 +171,7 @@ class Event extends Model implements HasMedia
      */
     public function canBeReviewedBy(?User $user): bool
     {
-        if (! $user || ! $this->hasEnded()) {
+        if (! $user || ! $this->reviews_enabled || ! $this->hasEnded()) {
             return false;
         }
 

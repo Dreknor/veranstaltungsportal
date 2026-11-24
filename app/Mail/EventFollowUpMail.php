@@ -14,7 +14,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Nachbereitung nach der Veranstaltung: Dank, Teilnahmebescheinigung(en) und Bitte um Feedback.
+ * Nachbereitung nach der Veranstaltung: Dank, Teilnahmebescheinigung(en) und – sofern beim Event
+ * aktiviert – die Bitte, die Veranstaltung zu bewerten.
  *
  * - An den Bucher: Bescheinigungen aller eingecheckten Teilnehmenden + Feedback-Link
  * - An eingetragene Teilnehmende mit eigener Adresse ($item): nur die eigene Bescheinigung
@@ -31,7 +32,7 @@ class EventFollowUpMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Danke für Ihre Teilnahme: ' . $this->booking->event->title,
+            subject: 'Danke für Ihre Teilnahme: '.$this->booking->event->title,
         );
     }
 
@@ -44,7 +45,9 @@ class EventFollowUpMail extends Mailable implements ShouldQueue
                 'certificateItems' => $this->certificateItems(),
                 'recipientName' => $this->item?->participantName() ?? $this->booking->customer_name,
                 'isAttendee' => $this->item !== null,
-                'canGiveFeedback' => $this->item === null && !$this->booking->review()->exists(),
+                'canGiveFeedback' => $this->item === null
+                    && $this->booking->event->reviews_enabled
+                    && ! $this->booking->review()->exists(),
             ],
         );
     }
@@ -69,7 +72,7 @@ class EventFollowUpMail extends Mailable implements ShouldQueue
         return $this->certificateItems()
             ->map(fn (BookingItem $item) => Attachment::fromData(
                 fn () => $service->generateIndividualCertificate($item)->output(),
-                'Teilnahmebescheinigung_' . \Illuminate\Support\Str::slug($item->participantName()) . '.pdf'
+                'Teilnahmebescheinigung_'.\Illuminate\Support\Str::slug($item->participantName()).'.pdf'
             )->withMime('application/pdf'))
             ->all();
     }

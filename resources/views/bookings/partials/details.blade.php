@@ -356,13 +356,13 @@
             </x-ui.dl>
         </x-ui.section>
 
-        {{-- Feedback nach der Veranstaltung --}}
-        @if ($eventPast && $isReady && (!$readOnly || $booking->review))
+        {{-- Bewertung der Veranstaltung (nicht der Buchung) – nur, wenn der Veranstalter sie erbittet --}}
+        @if ($eventPast && $isReady && ($booking->review || (!$readOnly && $event->reviews_enabled)))
             <section id="feedback" aria-labelledby="feedback-titel" class="border-t border-line pt-8">
                 @if ($booking->review)
-                    <h2 id="feedback-titel" class="m-0 text-h3">Danke für Ihr Feedback</h2>
-                    <p class="mt-2 mb-0 flex items-center gap-2 text-base text-ink-soft">
-                        Ihre Bewertung:
+                    <h2 id="feedback-titel" class="m-0 text-h3">Danke für Ihre Bewertung</h2>
+                    <p class="mt-2 mb-0 flex flex-wrap items-center gap-2 text-base text-ink-soft">
+                        Ihre Bewertung der Veranstaltung:
                         <span class="flex gap-0.5 text-ink" aria-hidden="true">
                             @for ($i = 1; $i <= 5; $i++)
                                 @if ($i <= $booking->review->rating)
@@ -375,37 +375,19 @@
                         <span class="sr-only">{{ $booking->review->rating }} von 5 Sternen</span>
                     </p>
                 @else
-                    <h2 id="feedback-titel" class="m-0 text-h2">Wie hat Ihnen die Veranstaltung gefallen?</h2>
-                    <p class="mt-1 mb-0 text-base text-muted">Ihr Feedback hilft dem Veranstalter, zukünftige Angebote
-                        zu
-                        verbessern.</p>
+                    <h2 id="feedback-titel" class="m-0 text-h2">Wie war „{{ $event->title }}“?</h2>
+                    <p class="mt-1 mb-0 max-w-prose text-base text-muted">Bewerten Sie bitte die Veranstaltung selbst –
+                        Inhalt, Referent:innen und Ablauf. Ihre Bewertung erscheint nach Prüfung auf der
+                        Veranstaltungsseite und hilft dem Veranstalter, zukünftige Angebote zu verbessern.</p>
                     <form method="POST" action="{{ route('bookings.feedback', $booking->booking_number) }}"
-                        class="mt-6 flex max-w-form flex-col gap-5" x-data="{ rating: {{ (int) old('rating', 0) }} }">
+                        class="mt-6 flex max-w-form flex-col gap-5">
                         @csrf
-                        <fieldset class="m-0 min-w-0 border-0 p-0">
-                            <x-ui.label as="legend" required>Bewertung</x-ui.label>
-                            <div class="flex gap-1">
-                                @for ($i = 1; $i <= 5; $i++)
-                                    <label
-                                        class="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-control has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
-                                        <input type="radio" name="rating" value="{{ $i }}"
-                                            class="sr-only" x-model.number="rating" @checked(old('rating') == $i)>
-                                        <span aria-hidden="true"
-                                            :class="rating >= {{ $i }} ? 'text-ink' : 'text-line-strong'"
-                                            class="text-line-strong transition-colors duration-150">
-                                            <x-icon.star-filled class="h-7 w-7" />
-                                        </span>
-                                        <span class="sr-only">{{ $i }} von 5 Sternen</span>
-                                    </label>
-                                @endfor
-                            </div>
-                            <x-ui.field-error name="rating" />
-                        </fieldset>
+                        <x-ui.star-rating label="Ihre Bewertung der Veranstaltung" />
                         <x-ui.textarea label="Kommentar" name="comment" id="feedback-comment" optional
                             rows="3" maxlength="1000"
-                            placeholder="Was war besonders hilfreich? Was können wir verbessern?" />
+                            placeholder="Was war besonders hilfreich? Was hätte die Veranstaltung besser gemacht?" />
                         <div>
-                            <x-ui.button type="submit">Feedback senden</x-ui.button>
+                            <x-ui.button type="submit">Bewertung senden</x-ui.button>
                         </div>
                     </form>
                 @endif

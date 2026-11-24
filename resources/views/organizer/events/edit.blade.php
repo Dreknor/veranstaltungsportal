@@ -150,7 +150,7 @@
                     </div>
 
                     <div>
-                        <x-ui.checkbox id="has_multiple_dates" :checked="$event->has_multiple_dates" :data-event-id="($event->id)"
+                        <x-ui.checkbox id="has_multiple_dates" :checked="$event->has_multiple_dates" :data-event-id="$event->id"
                             label="Veranstaltung hat mehrere Termine"
                             hint="Aktivieren Sie diese Option, wenn die Veranstaltung aus mehreren aufeinanderfolgenden Terminen besteht (z. B. ein 8-Wochen-Kurs). Teilnehmende buchen dann automatisch alle Termine gemeinsam." />
 
@@ -453,6 +453,15 @@
                             'value' => (bool) old('tickets_before_invoice', $event->tickets_before_invoice),
                         ])
                     </div>
+                    <div class="flex flex-col gap-y-5 border-t border-line pt-6">
+                        <h3 class="m-0 text-h3 text-ink">Nach der Veranstaltung</h3>
+                        <div>
+                            <input type="hidden" name="reviews_enabled" value="0">
+                            <x-ui.checkbox name="reviews_enabled" id="reviews_enabled" :old="false"
+                                :checked="(bool) old('reviews_enabled', $event->reviews_enabled ?? true)" label="Teilnehmende um eine Bewertung bitten"
+                                hint="Teilnehmende können die Veranstaltung danach mit 1 bis 5 Sternen bewerten; die Dankes-E-Mail enthält dann eine Bitte darum. Abschalten, wenn eine Bewertung keinen Sinn ergibt – Bescheinigung und Dank werden trotzdem versendet." />
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -486,8 +495,10 @@
                 $pendingApprovalCount = $event->bookings()->where('status', 'pending_approval')->count();
             @endphp
             @if ($pendingApprovalCount > 0)
-                <x-ui.alert tone="warning" class="mb-8"
-                    :title="(trans_choice('{1} :count Anmeldung wartet|[0,*] :count Anmeldungen warten', $pendingApprovalCount)) . ' auf Bestätigung'">
+                <x-ui.alert tone="warning" class="mb-8" :title="trans_choice(
+                    '{1} :count Anmeldung wartet|[0,*] :count Anmeldungen warten',
+                    $pendingApprovalCount,
+                ) . ' auf Bestätigung'">
                     <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
                         <a
                             href="{{ route('organizer.bookings.index', ['event_id' => $event->id, 'status' => 'pending_approval']) }}">Anzeigen</a>

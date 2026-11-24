@@ -5,23 +5,67 @@
 @php
     $rows = [
         ['Buchung eingegangen – kostenfrei, automatische Bestätigung', 'Buchungsbestätigung', true],
-        ['Buchung eingegangen – kostenfrei mit Freigabe', '„Anmeldung eingegangen“ (Sie erhalten eine Freigabe-Anfrage)', false],
-        ['Buchung eingegangen – kostenpflichtig (Rechnung)', 'Buchungsbestätigung mit Rechnung und Zahlungsinformationen', false],
-        ['Buchung eingegangen – PayPal', 'Keine E-Mail bis zur Zahlung. Nicht abgeschlossene Zahlungen werden nach 48 h automatisch storniert (mit Info).', false],
+        [
+            'Buchung eingegangen – kostenfrei mit Freigabe',
+            '„Anmeldung eingegangen“ (Sie erhalten eine Freigabe-Anfrage)',
+            false,
+        ],
+        [
+            'Buchung eingegangen – kostenpflichtig (Rechnung)',
+            'Buchungsbestätigung mit Rechnung und Zahlungsinformationen',
+            false,
+        ],
+        [
+            'Buchung eingegangen – PayPal',
+            'Keine E-Mail bis zur Zahlung. Nicht abgeschlossene Zahlungen werden nach 48 h automatisch storniert (mit Info).',
+            false,
+        ],
         ['Sie geben eine Anmeldung frei', 'Buchungsbestätigung', true],
         ['Sie lehnen eine Anmeldung ab', 'Absage (optional mit Begründung)', false],
-        ['Zahlung verbucht bzw. extern fakturiert', 'Zahlungsbestätigung – die Buchung wird dabei automatisch bestätigt', true],
-        ['Externe Rechnung, „Tickets sofort – Rechnung später“ (Event-Einstellung oder Einzelfreigabe)', 'Buchungsbestätigung sofort; die Rechnung stellen Sie später, auch nach der Veranstaltung', true],
+        [
+            'Zahlung verbucht bzw. extern fakturiert',
+            'Zahlungsbestätigung – die Buchung wird dabei automatisch bestätigt',
+            true,
+        ],
+        [
+            'Externe Rechnung, „Tickets sofort – Rechnung später“ (Event-Einstellung oder Einzelfreigabe)',
+            'Buchungsbestätigung sofort; die Rechnung stellen Sie später, auch nach der Veranstaltung',
+            true,
+        ],
         ['Mehrere Plätze gebucht', 'Aufforderung, die Teilnehmenden einzutragen; danach personalisierte Tickets', true],
-        ['Teilnehmende mit eigener E-Mail-Adresse eingetragen', 'Jede Person erhält ihr eigenes Ticket bzw. ihre Zugangsdaten', true],
-        ['24 h und 3 h vor Beginn (bei Mehrfachterminen vor jedem Termin)', 'Erinnerung an Bucher und eingetragene Teilnehmende', true],
+        [
+            'Teilnehmende mit eigener E-Mail-Adresse eingetragen',
+            'Jede Person erhält ihr eigenes Ticket bzw. ihre Zugangsdaten',
+            true,
+        ],
+        [
+            '24 h und 3 h vor Beginn (bei Mehrfachterminen vor jedem Termin)',
+            'Erinnerung an Bucher und eingetragene Teilnehmende',
+            true,
+        ],
         ['Termin, Ort oder Titel geändert', 'Änderungsinfo an alle bestätigten Buchungen', false],
-        ['Online-Link oder Zugangscode geändert', 'Neue Zugangsdaten an alle Buchungen mit freigeschaltetem Zugang', true],
+        [
+            'Online-Link oder Zugangscode geändert',
+            'Neue Zugangsdaten an alle Buchungen mit freigeschaltetem Zugang',
+            true,
+        ],
         ['Storno durch Teilnehmende', 'Stornobestätigung (Sie werden benachrichtigt)', false],
         ['Storno durch Sie', 'Stornobestätigung mit Grund (abwählbar)', false],
-        ['Absage der Veranstaltung', 'Genau eine Absage-Mail an alle aktiven Buchungen – Erstattungen veranlassen Sie', false],
-        ['Platz wird frei und jemand steht auf der Warteliste', 'Persönlicher Buchungslink; der Platz ist 48 h reserviert, danach rückt die nächste Person nach', false],
-        ['Nach der Veranstaltung', 'Dank, Teilnahmebescheinigung (eingecheckte Personen) und Bitte um Feedback', false],
+        [
+            'Absage der Veranstaltung',
+            'Genau eine Absage-Mail an alle aktiven Buchungen – Erstattungen veranlassen Sie',
+            false,
+        ],
+        [
+            'Platz wird frei und jemand steht auf der Warteliste',
+            'Persönlicher Buchungslink; der Platz ist 48 h reserviert, danach rückt die nächste Person nach',
+            false,
+        ],
+        [
+            'Nach der Veranstaltung',
+            'Dank, Teilnahmebescheinigung (eingecheckte Personen) und – falls aktiviert – Bitte um Bewertung der Veranstaltung',
+            false,
+        ],
         ['Zahlung erstattet / fehlgeschlagen', 'Information zum Zahlungsstatus', false],
     ];
 @endphp
@@ -77,6 +121,7 @@
         bestätigt und bezahlt sind
         (kostenfreie Anmeldungen nach Freigabe, extern fakturierte Buchungen gelten als bezahlt) –
         in der Bestätigungs-E-Mail, auf der Buchungsseite und in den Erinnerungen.
-        Jede versendete E-Mail sehen Sie im <strong class="font-semibold">E-Mail-Verlauf</strong> der Buchung und können sie dort erneut senden.
+        Jede versendete E-Mail sehen Sie im <strong class="font-semibold">E-Mail-Verlauf</strong> der Buchung und können
+        sie dort erneut senden.
     </p>
 </div>
