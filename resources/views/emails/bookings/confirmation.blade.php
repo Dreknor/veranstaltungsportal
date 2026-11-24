@@ -192,6 +192,7 @@
             $paymentNoticeType = match (true) {
                 $booking->payment_status === 'paid' => 'success',
                 $booking->payment_status === 'pending' && $booking->ticketsReleasedBeforePayment() => 'info',
+                $booking->payment_status === 'pending' && $isExternalInvoicing => 'info',
                 $booking->payment_status === 'pending' => 'warning',
                 default => 'info',
             };
@@ -203,6 +204,8 @@
                     Bezahlt
                 @elseif($booking->payment_status === 'pending' && $booking->ticketsReleasedBeforePayment())
                     Rechnung folgt separat
+                @elseif($booking->payment_status === 'pending' && $isExternalInvoicing)
+                    Rechnung folgt vom Veranstalter
                 @elseif($booking->payment_status === 'pending')
                     Offen
                 @else
@@ -249,8 +252,10 @@
                         Ihre Teilnahme ist bereits bestätigt. Die Rechnung erhalten Sie separat vom Veranstalter –
                         gegebenenfalls auch erst nach der Veranstaltung.
                     @else
-                        Zur Begleichung Ihrer Buchung erhalten Sie in Kürze eine Rechnung mit allen Zahlungsinformationen direkt
-                        vom Veranstalter.
+                        Die Rechnung erhalten Sie separat vom Veranstalter, nicht mit dieser E-Mail. Sie kann auch
+                        erst einige Zeit nach Ihrer Buchung eintreffen. Ihre
+                        {{ $booking->event->isOnline() ? 'Zugangsdaten' : ($booking->hasTicketDocument() ? 'Tickets' : 'Teilnahmebestätigung') }}
+                        senden wir Ihnen, sobald die Rechnung gestellt ist.
                     @endif
                 </p>
                 <p style="margin: 8px 0 0 0;">
@@ -353,8 +358,12 @@
     <ol style="margin: 0 0 24px 0; padding-left: 20px;">
         @if (!$booking->isReadyForParticipation() && !$isFreBooking)
             @if ($isExternalInvoicing)
-                <li style="margin: 0 0 8px 0;">Warten Sie auf die Rechnung vom Veranstalter</li>
-                <li style="margin: 0 0 8px 0;">Überweisen Sie den Betrag nach Rechnungserhalt</li>
+                <li style="margin: 0 0 8px 0;">Der Veranstalter stellt Ihnen die Rechnung separat zu – das kann
+                    einige Zeit dauern</li>
+                <li style="margin: 0 0 8px 0;">Nach Rechnungsstellung erhalten Sie
+                    {{ $booking->event->isOnline() ? 'die Zugangsdaten zur Online-Veranstaltung' : ($booking->hasTicketDocument() ? 'Ihre Tickets' : 'Ihre Teilnahmebestätigung') }}
+                    per E-Mail</li>
+                <li style="margin: 0 0 8px 0;">Überweisen Sie den Betrag erst nach Rechnungserhalt</li>
             @else
                 <li style="margin: 0 0 8px 0;">Überweisung des Betrags mit Angabe der Buchungsnummer</li>
                 <li style="margin: 0 0 8px 0;">

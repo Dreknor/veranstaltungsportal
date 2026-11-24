@@ -91,9 +91,10 @@
                     </div>
                 @endunless
             @elseif($isExternalInvoicing)
-                <p class="m-0 text-h3">Sie erhalten eine Rechnung vom Veranstalter.</p>
+                <p class="m-0 text-h3">Die Rechnung erhalten Sie separat vom Veranstalter.</p>
                 <p class="mt-1 mb-0 text-base text-ink-soft">
-                    Sobald die Rechnung gestellt ist, bestätigen wir Ihre Buchung und senden Ihnen
+                    Das kann einige Zeit nach Ihrer Buchung sein. Sobald die Rechnung gestellt ist, bestätigen wir Ihre
+                    Buchung und senden Ihnen
                     {{ $event->isOnline() ? 'die Zugangsdaten' : ($booking->hasTicketDocument() ? 'Ihre Tickets' : 'alle Details') }}
                     per E-Mail.
                 </p>
