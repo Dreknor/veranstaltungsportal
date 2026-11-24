@@ -11,7 +11,6 @@ use App\Models\Booking;
 use App\Models\Organization;
 use App\Models\TicketType;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Queue;
 
 beforeEach(fn () => setupRoles());
 
@@ -501,6 +500,30 @@ describe('Buchungsdetails – Rechnungs-Download-Button', function () {
             ->assertDontSee('Rechnung herunterladen');
     });
 
+    it('kündigt bei offener Buchung im external Modus die Rechnung als separat und ggf. später an', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'external',
+        ]);
+
+        $user = createUser();
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+        $booking = createBooking([
+            'event_id' => $event->id,
+            'total' => 50.00,
+            'status' => 'confirmed',
+            'payment_status' => 'pending',
+            'payment_method' => 'invoice',
+            'user_id' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('bookings.show', $booking->booking_number))
+            ->assertOk()
+            ->assertSee('Die Rechnung erhalten Sie separat vom Veranstalter.')
+            ->assertSee('Das kann einige Zeit nach Ihrer Buchung sein.')
+            ->assertDontSee('Sie erhalten eine Rechnung vom Veranstalter.');
+    });
+
     it('zeigt Rechnungs-Download-Button bei automatic Modus', function () {
         ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
             'invoice_mode' => 'automatic',
@@ -562,8 +585,65 @@ describe('E-Mail Buchungsbestätigung – externer Modus', function () {
         $mailable = new \App\Mail\BookingConfirmation($booking->load('event.organization', 'items.ticketType'));
         $rendered = $mailable->render();
 
-        expect($rendered)->toContain('erhalten Sie in Kürze eine Rechnung');
+        expect($rendered)->toContain('Die Rechnung erhalten Sie separat vom Veranstalter, nicht mit dieser E-Mail.');
+        expect($rendered)->not->toContain('in Kürze eine Rechnung');
         expect($rendered)->not->toContain('DE12345678901234567890');
+    });
+
+    it('kündigt Tickets erst nach Rechnungsstellung an, nicht eine sofortige Rechnung', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'external',
+        ]);
+
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+        $booking = createBooking([
+            'event_id' => $event->id,
+            'total' => 50.00,
+            'payment_status' => 'pending',
+        ]);
+
+        $rendered = (new \App\Mail\BookingConfirmation($booking->load('event.organization', 'items.ticketType')))->render();
+
+        expect($rendered)->toContain('senden wir Ihnen, sobald die Rechnung gestellt ist');
+        expect($rendered)->toContain('Der Veranstalter stellt Ihnen die Rechnung separat zu');
+        expect($rendered)->toContain('Überweisen Sie den Betrag erst nach Rechnungserhalt');
+    });
+
+    it('zeigt Zahlungsstatus „Rechnung folgt vom Veranstalter“ statt „Offen“ bei external Modus', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'external',
+        ]);
+
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+        $booking = createBooking([
+            'event_id' => $event->id,
+            'total' => 50.00,
+            'payment_status' => 'pending',
+        ]);
+
+        $rendered = (new \App\Mail\BookingConfirmation($booking->load('event.organization', 'items.ticketType')))->render();
+
+        expect($rendered)->toContain('Rechnung folgt vom Veranstalter');
+        expect($rendered)->not->toMatch('/Zahlungsstatus:<\/strong>\s*Offen/');
+    });
+
+    it('zeigt Zahlungsstatus „Offen“ weiterhin bei automatic Modus', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'automatic',
+        ]);
+
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+        $booking = createBooking([
+            'event_id' => $event->id,
+            'total' => 50.00,
+            'invoice_number' => 'RE-2026-002',
+            'payment_status' => 'pending',
+        ]);
+
+        $rendered = (new \App\Mail\BookingConfirmation($booking->load('event.organization', 'items.ticketType')))->render();
+
+        expect($rendered)->toMatch('/Zahlungsstatus:<\/strong>\s*Offen/');
+        expect($rendered)->not->toContain('Rechnung folgt vom Veranstalter');
     });
 
     it('zeigt Rechnungsnummer in E-Mail bei automatic Modus', function () {
@@ -603,6 +683,7 @@ describe('E-Mail Buchungsbestätigung – externer Modus', function () {
         // Kein Attachment mit 'Rechnung' im Namen
         $invoiceAttachments = array_filter($attachments, function ($a) {
             $name = $a instanceof \Illuminate\Mail\Mailables\Attachment ? $a->as : ($a['as'] ?? null);
+
             return $name && str_contains($name, 'Rechnung');
         });
 
@@ -721,3 +802,36 @@ describe('Integration – Buchungsfluss bei external Modus', function () {
     });
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Veranstaltungsmaske: Rechnungsmodus der Organisation sichtbar
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Veranstaltungsmaske – Rechnungsmodus der Organisation', function () {
+    it('zeigt bei automatic Modus, dass die Bestätigung die Rechnung enthält', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'automatic',
+        ]);
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+
+        $this->actingAs($organizer)
+            ->get(route('organizer.events.edit', $event))
+            ->assertOk()
+            ->assertSee('Automatisch – die Buchungsbestätigung enthält die Rechnung als PDF-Anhang.')
+            ->assertSee('gilt für alle Veranstaltungen')
+            ->assertSee(route('organizer.settings.invoice.index'))
+            ->assertDontSee('Ticketversand bei kostenpflichtigen Buchungen');
+    });
+
+    it('zeigt bei external Modus, dass keine Rechnung mit der Bestätigung kommt', function () {
+        ['organizer' => $organizer, 'organization' => $org] = createOrganizerWithOrganization([], [
+            'invoice_mode' => 'external',
+        ]);
+        $event = createEvent(['organization_id' => $org->id, 'user_id' => $organizer->id]);
+
+        $this->actingAs($organizer)
+            ->get(route('organizer.events.edit', $event))
+            ->assertOk()
+            ->assertSee('Teilnehmende erhalten mit der Buchungsbestätigung keine Rechnung.')
+            ->assertSee('Ticketversand bei kostenpflichtigen Buchungen');
+    });
+});

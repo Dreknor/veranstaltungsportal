@@ -164,12 +164,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/events/{event}/favorite', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
 
-    // Notifications
-    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
-    Route::patch('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-read');
-    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
-    Route::delete('/notifications/{id}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
-
     // Badges
     Route::get('/badges', [\App\Http\Controllers\BadgeController::class, 'index'])->name('badges.index');
     Route::get('/badges/leaderboard', [\App\Http\Controllers\BadgeController::class, 'leaderboard'])->name('badges.leaderboard');
@@ -287,6 +281,7 @@ Route::middleware(['auth', 'verified', 'organizer'])->prefix('organizer')->name(
         Route::post('/bookings/{booking}/resend', [Organizer\BookingManagementController::class, 'resend'])->name('bookings.resend');
         Route::post('/bookings/{booking}/release-tickets', [Organizer\BookingManagementController::class, 'releaseTickets'])->name('bookings.release-tickets');
         Route::post('/bookings/{booking}/cancel', [Organizer\BookingManagementController::class, 'cancel'])->name('bookings.cancel');
+        Route::put('/bookings/{booking}/ticket-type', [Organizer\BookingManagementController::class, 'changeTicketType'])->name('bookings.change-ticket-type');
         Route::post('/bookings/{booking}/approve', [Organizer\BookingManagementController::class, 'approveBooking'])->name('bookings.approve');
         Route::post('/bookings/{booking}/reject', [Organizer\BookingManagementController::class, 'rejectBooking'])->name('bookings.reject');
         Route::post('/events/{event}/approve-all-pending', [Organizer\BookingManagementController::class, 'approveAllPending'])->name('events.approve-all-pending');
@@ -345,6 +340,7 @@ Route::middleware(['auth', 'verified', 'organizer'])->prefix('organizer')->name(
         Route::get('/billing-data/export', [Organizer\BillingDataExportController::class, 'export'])->name('billing-data.export');
         Route::get('/billing-data/export-datev', [Organizer\BillingDataExportController::class, 'exportDatev'])->name('billing-data.export-datev');
         Route::put('/billing-data/bulk-mark-invoiced', [Organizer\BillingDataExportController::class, 'bulkMarkAsInvoiced'])->name('billing-data.bulk-mark-invoiced');
+        Route::put('/billing-data/bulk-release-tickets', [Organizer\BillingDataExportController::class, 'bulkReleaseTickets'])->name('billing-data.bulk-release-tickets');
         Route::put('/billing-data/{booking}/mark-invoiced', [Organizer\BillingDataExportController::class, 'markAsInvoiced'])->name('billing-data.mark-invoiced');
 
         // Reviews
@@ -607,6 +603,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/unread', [\App\Http\Controllers\NotificationController::class, 'unread'])->name('notifications.unread');
     Route::post('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-read');
+    Route::patch('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead']);
     Route::get('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead']); // GET für Direktlinks
     Route::post('/notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
     Route::delete('/notifications/{id}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
