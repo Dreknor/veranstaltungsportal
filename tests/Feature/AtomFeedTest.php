@@ -498,3 +498,25 @@ it('invalidiert den Cache nach Event-Änderung', function () {
 
 
 
+
+// ── Wohlgeformtheit ────────────────────────────────────────────────────────
+
+it('liefert wohlgeformtes XML ohne Textreste nach der Deklaration', function () {
+    Event::factory()->published()->upcoming()->create(['title' => 'Wohlgeformt-Event']);
+
+    $content = $this->get(route('feed.atom'))->assertStatus(200)->getContent();
+
+    expect($content)->toStartWith('<?xml version="1.0" encoding="utf-8"?>' . "\n<feed");
+
+    libxml_use_internal_errors(true);
+    expect(simplexml_load_string($content))->not->toBeFalse();
+});
+
+it('bereinigen() entfernt BOM und Textreste zwischen Deklaration und erstem Element', function () {
+    $methode = new ReflectionMethod(\App\Http\Controllers\AtomFeedController::class, 'bereinigen');
+    $roh = "\xEF\xBB\xBF" . '<?xml version="1.0" encoding="utf-8"?>' . "'; ?>\n<feed><title>x</title></feed>";
+
+    $bereinigt = $methode->invoke(new \App\Http\Controllers\AtomFeedController(), $roh);
+
+    expect($bereinigt)->toBe('<?xml version="1.0" encoding="utf-8"?>' . "\n<feed><title>x</title></feed>");
+});

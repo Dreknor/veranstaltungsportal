@@ -157,7 +157,7 @@ class AtomFeedController extends Controller
         ];
 
         // 8. XML rendern und Response mit Security-Headers zurückgeben
-        $content = view('feed.atom', $feedData)->render();
+        $content = $this->bereinigen(view('feed.atom', $feedData)->render());
 
         return response($content, 200)
             ->header('Content-Type', 'application/atom+xml; charset=utf-8')
@@ -166,6 +166,18 @@ class AtomFeedController extends Controller
             ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=60')
             ->header('ETag', $etag)
             ->header('Last-Modified', $lastModified->toRfc7231String());
+    }
+
+    /**
+     * Bereinigt das gerenderte XML, damit Feed-Reader es parsen können:
+     * entfernt ein BOM und Leerraum vor der XML-Deklaration sowie Textreste
+     * zwischen Deklaration und erstem Element (dort ist nur Markup erlaubt).
+     */
+    private function bereinigen(string $xml): string
+    {
+        $xml = ltrim(preg_replace('/^\xEF\xBB\xBF/', '', $xml));
+
+        return preg_replace('/^(<\?xml[^>]*\?>)[^<]*/', "$1\n", $xml);
     }
 
     /**
